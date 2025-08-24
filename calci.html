@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aesthetic Calculator</title>
+    <style>
+        :root {
+            --bg-color: #fce4ec; /* Light pink body background */
+            --calc-bg: #e0a3c2; /* Darker pink for calculator body */
+            --display-bg: #885c7c; /* Muted pink for display screen */
+            --text-color: #331a3d; /* Dark purple/pink for text */
+            --number-btn-color: #ffffff; /* White for number buttons */
+            --number-btn-hover: #f0f0f0; /* Slight gray on hover */
+            --operator-color: #f4a4c4; /* Pink for operators */
+            --operator-hover: #ffb6c1; /* Lighter pink on hover */
+            --equals-color: #ff69b4; /* Hot pink for equals */
+            --equals-hover: #ff85c1; /* Lighter hot pink on hover */
+            --clear-color: #f4a4c4; /* Pink for clear */
+            --clear-hover: #ffb6c1; /* Lighter pink on hover */
+            --glow-color: rgba(255, 255, 255, 0.7); /* Soft white glow */
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: background-color 0.5s ease;
+        }
+
+        .calculator {
+            background-color: var(--calc-bg);
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            width: 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .display-screen {
+            background-color: var(--display-bg);
+            color: var(--text-color);
+            text-align: right;
+            padding: 20px;
+            border-radius: 10px;
+            font-size: 2.5em;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(5, 1fr);
+            gap: 10px;
+        }
+
+        .btn {
+            border: none;
+            padding: 20px;
+            font-size: 1.5em;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease, box-shadow 0.3s ease-in-out;
+            color: var(--text-color);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.25), 0 0 15px var(--glow-color);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+        }
+        
+        /* Specific button styles matching the image */
+        .number {
+            background-color: var(--number-btn-color);
+            color: var(--text-color);
+        }
+
+        .number:hover {
+            background-color: var(--number-btn-hover);
+        }
+
+        .operator {
+            background-color: var(--operator-color);
+        }
+
+        .operator:hover {
+            background-color: var(--operator-hover);
+        }
+
+        .clear {
+            background-color: var(--clear-color);
+        }
+
+        .clear:hover {
+            background-color: var(--clear-hover);
+        }
+        
+        .equals {
+            background-color: var(--equals-color);
+        }
+        
+        .equals:hover {
+            background-color: var(--equals-hover);
+        }
+        
+        .plus {
+            grid-row: 2 / span 2;
+            grid-column: 4;
+            background-color: var(--operator-color);
+        }
+
+        .equals-btn {
+            grid-row: 4;
+            grid-column: 4;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div class="display-screen" id="display">0</div>
+        <div class="buttons">
+            <button class="btn clear" id="clear">C</button>
+            <button class="btn operator" data-value="/">&divide;</button>
+            <button class="btn operator" data-value="*">&times;</button>
+            <button class="btn operator" data-value="-">-</button>
+            
+            <button class="btn number" data-value="7">7</button>
+            <button class="btn number" data-value="8">8</button>
+            <button class="btn number" data-value="9">9</button>
+            
+            <button class="btn number" data-value="4">4</button>
+            <button class="btn number" data-value="5">5</button>
+            <button class="btn number" data-value="6">6</button>
+
+            <button class="btn operator plus" data-value="+">+</button>
+
+            <button class="btn number" data-value="1">1</button>
+            <button class="btn number" data-value="2">2</button>
+            <button class="btn number" data-value="3">3</button>
+
+            <button class="btn equals equals-btn" id="equals">=</button>
+            
+            <button class="btn number" data-value="00">00</button>
+            <button class="btn number" data-value="0">0</button>
+            <button class="btn operator" data-value=".">.</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const display = document.getElementById('display');
+            const buttons = document.querySelectorAll('.btn');
+            let currentInput = '0';
+            let firstOperand = null;
+            let operator = null;
+            let awaitingSecondOperand = false;
+
+            function updateDisplay() {
+                // If an operator is selected and we're waiting for the second operand,
+                // we show the first number and the operator symbol.
+                if (operator && awaitingSecondOperand) {
+                    const symbolMap = {
+                        '/': '÷',
+                        '*': '×',
+                        '+': '+',
+                        '-': '-'
+                    };
+                    display.textContent = `${firstOperand} ${symbolMap[operator]}`;
+                } else {
+                    display.textContent = currentInput;
+                }
+            }
+
+            function handleNumber(number) {
+                if (awaitingSecondOperand) {
+                    currentInput = number;
+                    awaitingSecondOperand = false;
+                } else {
+                    currentInput = currentInput === '0' ? number : currentInput + number;
+                }
+                updateDisplay();
+            }
+
+            function handleDecimal(dot) {
+                if (awaitingSecondOperand) {
+                    currentInput = '0.';
+                    awaitingSecondOperand = false;
+                    updateDisplay();
+                    return;
+                }
+                if (!currentInput.includes(dot)) {
+                    currentInput += dot;
+                    updateDisplay();
+                }
+            }
+
+            function handleOperator(nextOperator) {
+                const inputValue = parseFloat(currentInput);
+
+                if (operator && awaitingSecondOperand) {
+                    operator = nextOperator;
+                    updateDisplay(); // Update display with new operator
+                    return;
+                }
+
+                if (firstOperand === null) {
+                    firstOperand = inputValue;
+                } else if (operator) {
+                    const result = performCalculation[operator](firstOperand, inputValue);
+                    currentInput = String(result);
+                    firstOperand = result;
+                }
+
+                awaitingSecondOperand = true;
+                operator = nextOperator;
+                updateDisplay();
+            }
+
+            function handleEquals() {
+                const inputValue = parseFloat(currentInput);
+                if (operator && firstOperand !== null) {
+                    const result = performCalculation[operator](firstOperand, inputValue);
+                    currentInput = String(result);
+                    firstOperand = null;
+                    operator = null;
+                    awaitingSecondOperand = false;
+                    updateDisplay();
+                }
+            }
+
+            function resetCalculator() {
+                currentInput = '0';
+                firstOperand = null;
+                operator = null;
+                awaitingSecondOperand = false;
+                updateDisplay();
+            }
+
+            const performCalculation = {
+                '/': (firstOperand, secondOperand) => firstOperand / secondOperand,
+                '*': (firstOperand, secondOperand) => firstOperand * secondOperand,
+                '+': (firstOperand, secondOperand) => firstOperand + secondOperand,
+                '-': (firstOperand, secondOperand) => firstOperand - secondOperand
+            };
+
+            buttons.forEach(button => {
+                button.addEventListener('click', (event) => {
+                    const { value } = event.target.dataset;
+                    const { id } = event.target;
+
+                    if (id === 'clear') {
+                        resetCalculator();
+                        return;
+                    }
+
+                    if (id === 'equals') {
+                        handleEquals();
+                        return;
+                    }
+
+                    if (event.target.classList.contains('number')) {
+                        handleNumber(value);
+                        return;
+                    }
+
+                    if (event.target.classList.contains('decimal')) {
+                        handleDecimal(value);
+                        return;
+                    }
+
+                    if (event.target.classList.contains('operator')) {
+                        handleOperator(value);
+                        return;
+                    }
+                });
+            });
+
+            document.addEventListener('keydown', (event) => {
+                const key = event.key;
+                if (/[0-9]/.test(key) || key === '00') {
+                    handleNumber(key);
+                } else if (key === '.') {
+                    handleDecimal(key);
+                } else if (key === '+' || key === '-' || key === '*' || key === '/') {
+                    handleOperator(key);
+                } else if (key === 'Enter' || key === '=') {
+                    handleEquals();
+                } else if (key === 'Escape' || key === 'c' || key === 'C') {
+                    resetCalculator();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
